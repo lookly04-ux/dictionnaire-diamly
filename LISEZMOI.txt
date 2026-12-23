@@ -1,0 +1,9 @@
+CONFIGURATION (une seule fois, sur console.firebase.google.com)
+1. Créez un projet, puis ajoutez une application Web. Copiez apiKey, authDomain, projectId, appId dans config.js.
+2. Authentication : activez "E-mail / Mot de passe". Créez VOTRE compte (Users > Add user). Le mot de passe est votre code spécial.
+3. Copiez votre UID dans config.js (CHEF_UID) et dans firestore.rules (VOTRE_UID).
+4. Firestore Database : créez la base, onglet Rules, collez firestore.rules, puis Publish.
+5. Mettez tous les fichiers en ligne (sauf ce texte).
+
+AJOUTER UN ADMINISTRATEUR : créez son compte dans Authentication, copiez son UID, puis dans l'application : Espace administrateur > Ajouter. "Retirer" bloque ses envois.
+Ne partagez jamais vos accès Firebase et hébergement.

@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function chef() { return request.auth != null && request.auth.uid == "uU1ygB8SbBde5Tu1aEF1e9b02zQ2"; }
+    function admin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    match /fiches/{id} { allow read: if true; allow write: if chef(); }
+    match /admins/{uid} {
+      allow read: if chef() || (request.auth != null && request.auth.uid == uid);
+      allow write: if chef();
+    }
+    match /propositions/{id} {
+      allow read, delete: if chef();
+      allow create: if admin()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.nom == get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.nom
+        && request.resource.data.v.c in ["Mots", "Salutations", "Villages"]
+        && !("del" in request.resource.data.v);
+    }
+  }
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dictionnaire DiamLy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Dictionnaire DiamLy">
+<meta name="theme-color" content="#1e2a6b">
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<meta name="claude:search" content="Prototype de dictionnaire poular avec traductions en français, wolof et arabe. On cherche un mot, on consulte sa source et on garde des favoris. Contient aussi des villages et des noms de famille. Présentation indigo et ocre inspirée du fleuve.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600&family=Noto+Serif:wght@700&family=Noto+Naskh+Arabic&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f5fa;--card:#fff;--ink:#16204a;--soft:#525b7c;--head:#1e2a6b;--on:#fff;--ocre:#d99a1e;--line:#d5daea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1430;--card:#1a2147;--ink:#eef0fb;--soft:#b0b7d8;--head:#27337a;--line:#323b69}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1430;--card:#1a2147;--ink:#eef0fb;--soft:#b0b7d8;--head:#27337a;--line:#323b69}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",sans-serif}
+header{background:var(--head);color:var(--on);padding:20px 16px}
+.w{max-width:640px;margin:auto}
+.brand{display:flex;gap:12px;align-items:center}
+h1{font:700 1.4rem/1.2 "Noto Serif",serif;margin:0}
+header p{margin:2px 0 0;font-size:.85rem}
+input{width:100%;margin-top:16px;padding:12px 14px;border:3px solid var(--ocre);border-radius:8px;font:inherit;background:var(--card);color:var(--ink)}
+main{padding:12px 16px 32px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{font:inherit;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px}
+button[aria-pressed="true"]{border-color:var(--ocre);box-shadow:inset 0 -3px var(--ocre);font-weight:600}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ocre)}
+.e{background:var(--card);border-bottom:1px solid var(--line);padding:12px}
+.top{display:flex;justify-content:space-between;gap:8px}
+.mot{font:700 1.25rem "Noto Serif",serif}
+.fav{border:0;font-size:1.3rem;padding:0 6px;background:none}
+summary{cursor:pointer;color:var(--soft);font-size:.9rem}
+.ar{font-family:"Noto Naskh Arabic",serif;font-size:1.2rem}
+.s{color:var(--soft);font-size:.82rem}
+[hidden]{display:none!important}
+form{background:var(--card);border:2px solid var(--ocre);border-radius:8px;padding:12px;margin:10px 0;display:grid;gap:8px}
+label{font-size:.85rem;display:grid;gap:2px}
+form input:not([type=checkbox]),select{width:100%;margin:0;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="w">
+<div class="brand">
+<img src="icon-192.png" width="56" height="56" style="border-radius:12px" alt="Logo DiamLy : un lion doré">
+<div><h1>Dictionnaire DiamLy</h1><p>Poular, français, wolof et arabe, des deux rives du fleuve</p></div>
+</div>
+<input id="q" type="search" placeholder="Chercher un mot, un village, un nom" aria-label="Recherche">
+</div></header>
+<main class="w">
+<p><button id="inst">Installer l’application</button></p><p class="s" id="how" hidden>Android (Chrome) : menu ⋮, puis « Ajouter à l’écran d’accueil ». iPhone et iPad (Safari) : bouton Partager, puis « Sur l’écran d’accueil ».</p>
+<nav id="nav"></nav>
+<p class="s">Prototype : aucune fiche n’est encore validée par un linguiste. Les traductions wolof et arabe sont des propositions à vérifier.</p>
+<p><button id="adm">Espace administrateur</button></p>
+<form id="lock" hidden><label>Adresse e-mail<input id="mail" type="email" required></label><label>Votre code secret<input id="code" type="password" required></label><button>Entrer</button></form>
+<p><button id="out" hidden>Quitter l’administration</button></p>
+<section id="chef" hidden><h2 id="nb"></h2><div id="props"></div>
+<form id="team"><label>Identifiant (UID) du nouvel administrateur<input id="uid" required></label><label>Son nom<input id="nom" required></label><button>Ajouter cet administrateur</button></form><div id="admins"></div></section>
+<p class="s" id="msg" role="status"></p>
+<button id="add" hidden>Ajouter une fiche</button>
+<form id="f" hidden>
+<label>Rubrique<select name="c"><option>Mots</option><option>Salutations</option><option>Proverbes</option><option>Prénoms</option><option>Noms</option><option>Villages</option></select></label>
+<label>Mot ou nom en poular<input name="m" required></label>
+<label>Autres appellations ou orthographes<input name="alt"></label>
+<label>Français<input name="fr" required></label>
+<label>Wolof<input name="wo"></label>
+<label>Arabe<input name="ar" dir="auto"></label>
+<label>Source<input name="src"></label>
+<label style="display:flex;gap:8px"><input type="checkbox" name="ok">Validée par un linguiste</label>
+<div><button type="submit">Enregistrer</button> <button type="button" id="no">Annuler</button></div>
+</form>
+<div id="list" aria-live="polite"></div>
+</main>
+<script>
+const P="Manuel pulaar du Peace Corps (ED290339)",H="Corpus OpenFulaSpeech (Hugging Face)",U="Liste de mots UCLA 1979 (variante de Guinée)",F="franco.wiki, article « Peul » (source secondaire)",I="Étude phonologique du pulaar (IRD)",N="Aucune source vérifiée pour ce prototype";
+const D=[
+["Mots","jam","paix","jàmm","سلام",P],
+["Mots","ndiyam","eau","ndox","ماء",I],
+["Mots","wuro","village","dëkk","قرية",F],
+["Mots","galle","concession, maison familiale","kër","دار",P],
+["Mots","nagge","vache","nag","بقرة",F],
+["Mots","ngaari","taureau","yëkk","ثور",F],
+["Mots","lewru","lune","weer","قمر",U],
+["Mots","gawri","mil","dugub","دخن",U],
+["Mots","maaro","riz","ceeb","أرز",H],
+["Mots","toɓo","pluie","taw","مطر",H],
+["Mots","ɲiiwa","éléphant","ñey","فيل",H],
+["Mots","ƴiyal","os","yax","عظم",H],
+["Mots","janngirde","école","ekool","مدرسة",H],
+["Mots","ɗerewol","papier","kayit","ورقة",F],
+["Salutations","Jam waali ?","Avez-vous passé la nuit en paix ?","Jàmm nga fanaan ?","هل بتّ بخير؟",P],
+["Salutations","Jam tan","La paix seulement (réponse)","Jàmm rekk","بخير",P],
+["Salutations","A jaaraama","Merci","Jërëjëf","شكرا",P],
+["Salutations","Bisimilla","Bienvenue","Dalal ak jàmm","أهلا وسهلا",P],
+...["Kaédi","Boghé","Bababé","M’Bagne"].map(v=>["Villages",v,"Localité de Mauritanie, vallée du fleuve","","",N]),
+...["Matam","Podor","Thilogne"].map(v=>["Villages",v,"Localité du Sénégal, région du fleuve","","",N]),
+...["Ly","Ba","Sy","Kane","Wane","Sow"].map(v=>["Noms",v,"Nom de famille porté au Fouta","","",N])
+];
+const nk=v=>v.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"");
+function put(c,m,conf,fr,alt){let d=D.find(x=>x[0]==c&&nk(x[1])==nk(m));if(!d){d=[c,m,fr,"","",""];D.push(d)}d[5]=conf?"Liste confirmée par DiamLy":"Suggestion de la liste DiamLy";d[6]=alt||"";d[7]=conf;if(fr&&(conf||c=="Villages"))d[2]=fr}
+const L=s=>s.split(",");
+L("Mamoudou,Ami,Oumou,Ndeye,Anta,Hamadi,Hamidou").forEach(n=>put("Prénoms",n,1,"Prénom"));
+L("Moussa,Demba,Amadou,Samba,Abdoulaye,Thierno,Seydou,Cheikh,Ousmane,Ibrahima,Alpha,Boubacar,Mamadou,Modou,Malick,Tidiane,Aïssata,Fatoumata,Mariam,Aminata,Coumba,Awa,Khady,Rama,Rokhaya,Bineta,Salimata,Hawa,Dieynaba,Kadidia").forEach(n=>put("Prénoms",n,0,"Prénom"));
+L("Ba,Dabo,Sy,Soumaré").forEach(n=>put("Noms",n,1,"Nom de famille"));
+L("Diallo,Sow,Ly,Kane,Tall,Thiam,Ka,Sall,Diop,Ndiaye,Fall,Cissé,Touré,Barry,Bah,Baldé,Wane,Dia,Anne,Niang,Mbaye,Coulibaly").forEach(n=>put("Noms",n,0,"Nom de famille"));
+L("Sagné Lobaly,Louguéré,Bitel,Narouwal,Boboré,Loguel,Koumbou").forEach(n=>put("Villages",n,1,"Village de Mauritanie (état civil)"));
+put("Villages","Arr",1,"Mauritanie, Guidimakha, département de Wompou (état civil)","Harr (forme orale)");
+const V=(pays,zone,l)=>L(l).forEach(n=>put("Villages",n,0,pays+", "+zone));
+V("Mauritanie","bord du fleuve","Boghé,Kaédi,Rosso,Bababé,Mbagne,Wompou,Maghama,Gouraye");
+V("Mauritanie","hors fleuve","Sélibaby,Aleg,Tintane,Mbout");
+V("Sénégal","bord du fleuve","Podor,Matam,Bakel,Dagana,Richard-Toll,Saint-Louis,Saldé,Golléré,Sémé,Ourossogui,Waoundé,Hamady Ounaré");
+V("Sénégal","hors fleuve","Kanel,Thilogne,Agnam");
+put("Mots","Diyam ɓalam",1,"eau douce");
+put("Mots","Cagol",1,"petite rivière, marigot");
+put("Mots","Maayo",1,"grand fleuve");
+put("Salutations","On njaaraama",0,"Merci (à vous, pluriel)");
+put("Salutations","A weltiima",0,"Bienvenue, tu es le bienvenu");
+put("Salutations","No mbaɗɗaa ?",0,"Comment vas-tu ?");
+put("Salutations","Ko njiɗ-ɗaa ?",0,"Que veux-tu ? Que cherches-tu ?");
+put("Salutations","Alla barki",0,"Que Dieu bénisse");
+const W=(pays,l)=>l.split(";").forEach(r=>{const[n,pu,ar]=r.split("|");put("Villages",n,0,pays+", ville ou village","Pulaar : "+pu);D.find(d=>d[0]=="Villages"&&d[1]==n)[4]=ar});
+W("Sénégal","Garlol|Garlol|غارلول;Donaye|Doonay|دوني;Demba Kane|Demba Kan|ديمبا كان;Doumga Rindiaw|Dumga Rinjaaw|دومغا رينجاو;Gandé|Gande|غاندي;Ndioum|Njuum|انجوم;Bokidiawé|Bokijawe|بوكيجاوي;Dodel|Dodel|دوديل;Oréfondé|Orefoonde|أوريفوند;Sinthiou Bamambé|Siñcu Bamambe|سينثيو بامامبي;Mbakhna|Mbaxna|امباخنا;Guédé|Geede|غيدي;Dembancané|Dembaŋkaane|ديمبانكاني;Aéré Lao|Eere Law|إيري لاو;Kobilo|Kobilo|كوبيلو;Mboyo|Mboyo|امبويو;Dar Salam|Daar Salaamu|دار السلام;Toulel|Tuulel|توليل;Kaolack|Kaolack|كاولاك;Louga|Luuga|لوغا;Linguère|Lengere|لينغير;Tambacounda|Tambaakunda|تامباكوندا;Kidira|Kidira|كيديرا");
+W("Mauritanie","Kiffa|Kiffa|كيفه;Aioun|Ayuun|العيون;Néma|Neema|النعمة;Tidjikja|Tijikja|تجكجة;Atar|Ataar|أطار;Nouadhibou|Nuwaadibu|نواذيبو;Nouakchott|Nuwaaksot|نواكشوط");
+L("Aboubacry,Bocar,Djibril,Elimane,Harouna,Ismaïla,Kalidou,Lamine,Madiou,Mahamadou,Makhtar,Mountaga,Pape,Saïdou,Sékou,Souleymane,Yaya,Youssouf").forEach(n=>put("Prénoms",n,0,"Prénom masculin"));
+L("Adama,Astou,Binta,Djeneba,Fanta,Fati,Kadiatou,Maïmouna,Nafissatou,Ndèye Fatou,Oulimata,Safiatou,Sokhna,Zeinab").forEach(n=>put("Prénoms",n,0,"Prénom féminin"));
+put("Prénoms","Coumba",0,"Prénom féminin","Koumba");
+L("Camara,Condé,Diagne,Diakité,Diarra,Faye,Guèye,Konté,Sagna,Sakho,Samb,Sarr,Seck,Sidibé,Tandia,Traoré,Wade,Yattara").forEach(n=>put("Noms",n,0,"Nom de famille"));
+L("Ajar,Ghabou,Ould Yengé,Tachott,Khabou,Baediam,Dafort,Ngano,Djowol,Dialloubé,Dakar,Mbour,Aroundou,Yaféra,Golmy,Manael,Tuabou,Moudéry,Diawara,Ballou").forEach(n=>put("Villages",n,0,"Localité"));
+const C=["Tout","Mots","Salutations","Proverbes","Prénoms","Noms","Villages","Favoris"];
+let chef=false,cat="Tout",fav=[],col=null,over={},edit=null,sure=null;
+try{fav=JSON.parse(localStorage.getItem("fav"))||[]}catch(e){}
+const norm=s=>s.toLowerCase().replace(/ɓ/g,"b").replace(/ɗ/g,"d").replace(/[ŋɲñ]/g,"n").replace(/ƴ/g,"y").normalize("NFD").replace(/[\u0300-\u036f’']/g,"");
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=id=>document.getElementById(id),FM=$("f"),E=FM.elements;
+const base=D.map((d,i)=>({id:"s"+i,c:d[0],m:d[1],fr:d[2],wo:d[3],ar:d[4],src:d[5],alt:d[6]||"",ok:false,conf:!!d[7]}));
+const all=()=>{const o={};base.forEach(x=>o[x.id]=x);Object.assign(o,over);return Object.values(o).filter(x=>!x.del)};
+function show(){
+$("nav").innerHTML=C.map(c=>`<button aria-pressed="${c==cat}" data-c="${c}">${c}</button>`).join("");
+const q=norm($("q").value);
+const r=all().filter(x=>(cat=="Tout"||cat==x.c||cat=="Favoris"&&fav.includes(x.m))&&norm([x.m,x.alt,x.fr,x.wo,x.ar].join(" ")).includes(q));
+$("list").innerHTML=r.map(x=>{const s=fav.includes(x.m);return `<article class="e"><div class="top"><div><div class="mot">${esc(x.m)}</div><div>${esc(x.fr)}</div>${x.alt?`<div class="s">Aussi : ${esc(x.alt)}</div>`:""}</div><button class="fav" data-f="${esc(x.m)}" aria-label="Favori" aria-pressed="${s}">${s?"★":"☆"}</button></div><details><summary>Détails et source</summary>${x.wo?`<div>Wolof : ${esc(x.wo)}</div>`:""}${x.ar?`<div>Arabe : <span class="ar" dir="auto">${esc(x.ar)}</span></div>`:""}<div class="s">Source : ${esc(x.src)||"non indiquée"}. ${x.ok?"Validée":x.conf?"Confirmée par DiamLy":"À valider"}.</div>${col?`<button data-e="${esc(x.id)}">Modifier</button> ${chef?`<button data-d="${esc(x.id)}">${sure==x.id?"Confirmer la suppression":"Supprimer"}</button>`:""}`:""}</details></article>`}).join("")||"<p>Aucune fiche ici pour le moment.</p>";
+if(sure){const b=document.querySelector("[data-d='"+sure+"']");if(b)b.closest("details").open=true}
+}
+function open(x){edit=x?x.id:null;FM.reset();if(x){for(const k of ["c","m","alt","fr","wo","ar","src"])E[k].value=x[k]||"";E.ok.checked=!!x.ok}FM.hidden=false;FM.scrollIntoView()}
+async function save(id,v){try{await col.doc(id).set(v);$("msg").textContent=chef?"Enregistré.":"Envoyé. En attente de l’accord de l’administrateur général.";show();return true}catch(e){$("msg").textContent="Échec de l’enregistrement. Vérifiez la connexion et vos droits, puis réessayez.";return false}}
+FM.onsubmit=async e=>{e.preventDefault();const v={ok:E.ok.checked,conf:!!all().find(x=>x.id==edit)?.conf};for(const k of ["c","m","alt","fr","wo","ar","src"])v[k]=E[k].value.trim();if(await save(edit||"n"+Date.now(),v))FM.hidden=true};
+$("add").onclick=()=>open();$("no").onclick=()=>FM.hidden=true;
+$("q").oninput=show;
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const{c,f,d}=b.dataset,ed=b.dataset.e;
+if(ed)return open(all().find(x=>x.id==ed));
+if(d){if(sure!=d){sure=d;return show()}sure=null;return save(d,{del:true})}
+if(c)cat=c;
+if(f){fav=fav.includes(f)?fav.filter(x=>x!=f):[...fav,f];try{localStorage.setItem("fav",JSON.stringify(fav))}catch(x){}}
+if(c||f)show()});
+show();
+const say=t=>$("msg").textContent=t,fail=()=>say("Action refusée ou connexion absente. Réessayez.");
+try{over=JSON.parse(localStorage.getItem("fiches"))||{}}catch(e){}show();
+let db,auth,stops=[];
+if(window.firebase&&window.FIREBASE&&FIREBASE.apiKey){firebase.initializeApp(FIREBASE);db=firebase.firestore();auth=firebase.auth();
+db.collection("fiches").onSnapshot(sn=>{over={};sn.forEach(d=>over[d.id]={...d.data(),id:d.id});try{localStorage.setItem("fiches",JSON.stringify(over))}catch(e){}show()},()=>{});
+auth.onAuthStateChanged(enter)}
+const listen=(n,f)=>stops.push(db.collection(n).onSnapshot(f,fail));
+const line=x=>esc([x.c,x.m,x.fr,x.alt,x.wo,x.ar,x.src,x.ok?"Validée":""].filter(Boolean).join(" · "));
+async function enter(u){stops.forEach(f=>f());stops=[];col=null;chef=false;$("add").hidden=$("chef").hidden=$("out").hidden=true;$("adm").hidden=false;[...FM.elements.c.options].forEach(o=>o.disabled=false);
+if(!u)return show();
+chef=u.uid===window.CHEF_UID;let me;
+if(!chef){try{me=(await db.collection("admins").doc(u.uid).get()).data()}catch(e){}if(!me){say("Ce compte n’est pas autorisé.");return auth.signOut()}}
+col={doc:id=>({set:v=>chef?db.collection("fiches").doc(id).set(v):db.collection("propositions").add({id,v,by:u.uid,nom:me.nom})})};
+$("adm").hidden=$("lock").hidden=true;$("add").hidden=$("out").hidden=false;
+if(!chef){[...FM.elements.c.options].forEach(o=>o.disabled=!["Mots","Salutations","Villages"].includes(o.text));say("Bienvenue. Vos changements seront soumis à validation.");return show()}
+say("Administrateur général.");$("chef").hidden=false;
+listen("propositions",sn=>{$("nb").textContent="Demandes à valider : "+sn.size;$("props").innerHTML=sn.docs.map(d=>{const p=d.data(),old=all().find(x=>x.id==p.id);return `<div class="e"><b>${esc(p.nom)}</b><div class="s">Avant : ${old?line(old):"(nouvelle fiche)"}</div><div>Après : ${line(p.v)}</div><button data-ok="${esc(d.id)}">Accepter</button> <button data-no="${esc(d.id)}">Refuser</button></div>`}).join("")});
+listen("admins",sn=>$("admins").innerHTML=sn.docs.map(d=>`<p>${esc(d.data().nom)} <button data-out="${esc(d.id)}">Retirer</button></p>`).join(""));show()}
+$("chef").addEventListener("click",async e=>{const{ok,no,out}=e.target.dataset;try{
+if(out)await db.collection("admins").doc(out).delete();
+if(no)await db.collection("propositions").doc(no).delete();
+if(ok){const r=db.collection("propositions").doc(ok),p=(await r.get()).data(),b=db.batch();b.set(db.collection("fiches").doc(p.id),p.v);b.delete(r);await b.commit()}}catch(x){fail()}});
+$("team").onsubmit=e=>{e.preventDefault();db.collection("admins").doc($("uid").value.trim()).set({nom:$("nom").value.trim()}).then(()=>$("team").reset(),fail)};
+$("adm").onclick=()=>{if(!db)return say("L’administration sera active après la configuration de Firebase, avec une connexion Internet.");$("lock").hidden=!$("lock").hidden};
+$("lock").onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($("mail").value.trim(),$("code").value).then(()=>$("code").value="",()=>say("E-mail ou code incorrect."))};
+$("out").onclick=()=>{auth.signOut();say("")};
+let prompt_=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt_=e});
+$("inst").onclick=()=>{if(prompt_){prompt_.prompt();prompt_=null}else $("how").hidden=false};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
