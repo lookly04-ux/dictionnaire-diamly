@@ -65,9 +65,9 @@ summary{cursor:pointer;color:var(--soft)}
 <button id="add" hidden>Ajouter une fiche</button>
 <form id="f" hidden>
 <label>Rubrique<select name="c"><option>Mots</option><option>Salutations</option><option>Proverbes</option><option>Prénoms</option><option>Noms</option><option>Villages</option></select></label>
-<label>Mot ou nom en poular<input name="m" required></label>
+<label>Mot ou nom en poular (plusieurs noms : séparez-les par des virgules)<input name="m" required></label>
 <label>Autres appellations ou orthographes<input name="alt"></label>
-<label>Français<input name="fr" required></label>
+<label>Français<input name="fr"></label>
 <label>Wolof<input name="wo"></label>
 <label>Arabe<input name="ar" dir="auto"></label>
 <label>Source<input name="src"></label>
@@ -131,6 +131,10 @@ L("Adama,Astou,Binta,Djeneba,Fanta,Fati,Kadiatou,Maïmouna,Nafissatou,Ndèye Fat
 put("Prénoms","Coumba",0,"Prénom féminin","Koumba");
 L("Camara,Condé,Diagne,Diakité,Diarra,Faye,Guèye,Konté,Sagna,Sakho,Samb,Sarr,Seck,Sidibé,Tandia,Traoré,Wade,Yattara").forEach(n=>put("Noms",n,0,"Nom de famille"));
 L("Ajar,Ghabou,Ould Yengé,Tachott,Khabou,Baediam,Dafort,Ngano,Djowol,Dialloubé,Dakar,Mbour,Aroundou,Yaféra,Golmy,Manael,Tuabou,Moudéry,Diawara,Ballou").forEach(n=>put("Villages",n,0,"Localité"));
+const key=(c,m)=>c+"|"+m.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const plus=(c,m,fr,alt,src)=>{if(!D.some(d=>key(d[0],d[1])==key(c,m)))D.push([c,m,fr,"","",src,alt||""])};
+"Maayo|fleuve;Ɓunndu|petit puits;Lekki|arbre;Huɗo|herbe;Ƴooŋre|montagne|fello, haayre, hooseere;Abbere|graine|ngeeƴu;Kulle|animaux;Liingu|poisson;Sonndu|oiseau|ndiwri;Waktu|heure;Hojom|minute;Leƴƴannde|seconde;Liiteer|litre;Meeteer|mètre;Njuuteendi|longueur;Njaajeendi|largeur;Keerol|frontière;Maantorde|repère;Feccere|moitié;Nayaɓal|quart;Heende|tortue|amre;Beremlefol|feuille|kaakol".split(";").forEach(r=>{const[m,fr,alt]=r.split("|");plus("Mots",m,fr,alt,"Livret SENTERMINO (liste transmise par DiamLy)")});
+"Bagayoko,Bamba,Berthé,Dembélé,Diabaté,Dicko,Doumbia,Fofana,Guindo,Kanté,Koné,Mariko,Niangado,Ouologuem,Sacko,Samaké,Sangaré,Sanogo,Sissoko,Sogodogo,Tangara,Togola,Wagué,Bathily,Cissokho,Dansoko,Diaby,Dramé,Gakou,Gassama,Kamissoko,Kanouté,Koïta,Magassa,Sylla,Tounkara,Yatéra".split(",").forEach(n=>plus("Noms",n,"Nom de famille","","Liste transmise par DiamLy"));
 const C=["Tout","Mots","Salutations","Proverbes","Prénoms","Noms","Villages","Favoris"];
 let chef=false,cat="Tout",fav=[],col=null,over={},edit=null,sure=null;
 try{fav=JSON.parse(localStorage.getItem("fav"))||[]}catch(e){}
@@ -138,7 +142,7 @@ const norm=s=>s.toLowerCase().replace(/ɓ/g,"b").replace(/ɗ/g,"d").replace(/[ŋ
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const $=id=>document.getElementById(id),FM=$("f"),E=FM.elements;
 const base=D.map((d,i)=>({id:"s"+i,c:d[0],m:d[1],fr:d[2],wo:d[3],ar:d[4],src:d[5],alt:d[6]||"",ok:false,conf:!!d[7]}));
-const all=()=>{const o={};base.forEach(x=>o[x.id]=x);Object.assign(o,over);return Object.values(o).filter(x=>!x.del)};
+const all=()=>{const o={};base.forEach(x=>o[x.id]=x);Object.assign(o,over);const v=Object.values(o).filter(x=>!x.del),k=x=>x.c+"|"+norm(x.m||""),added=new Set(v.filter(x=>x.id[0]=="n").map(k));return v.filter(x=>x.id[0]!="s"||over[x.id]||!added.has(k(x)))};
 function show(){
 $("nav").innerHTML=C.map(c=>`<button aria-pressed="${c==cat}" data-c="${c}">${c}</button>`).join("");
 const q=norm($("q").value);
@@ -148,7 +152,23 @@ if(sure){const b=document.querySelector("[data-d='"+sure+"']");if(b)b.closest("d
 }
 function open(x){edit=x?x.id:null;FM.reset();if(x){for(const k of ["c","m","alt","fr","wo","ar","src"])E[k].value=x[k]||"";E.ok.checked=!!x.ok}FM.hidden=false;FM.scrollIntoView()}
 async function save(id,v){try{await col.doc(id).set(v);$("msg").textContent=chef?"Enregistré.":"Envoyé. En attente de l’accord de l’administrateur général.";show();return true}catch(e){$("msg").textContent="Échec de l’enregistrement. Vérifiez la connexion et vos droits, puis réessayez.";return false}}
-FM.onsubmit=async e=>{e.preventDefault();const v={ok:E.ok.checked,conf:!!all().find(x=>x.id==edit)?.conf};for(const k of ["c","m","alt","fr","wo","ar","src"])v[k]=E[k].value.trim();if(await save(edit||"n"+Date.now(),v))FM.hidden=true};
+let busy=false;
+FM.onsubmit=async e=>{e.preventDefault();if(busy)return;
+const v={ok:E.ok.checked,conf:!!all().find(x=>x.id==edit)?.conf};for(const k of ["c","m","alt","fr","wo","ar","src"])v[k]=E[k].value.trim();
+const auto={"Noms":"Nom de famille","Prénoms":"Prénom","Villages":"Localité"}[v.c];
+if(!v.fr&&!auto)return alert("Écrivez la traduction en français.");
+const list=!edit&&auto?v.m.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean):[v.m];
+if(!list.length)return alert("Écrivez au moins un nom.");
+if(list.length>1&&v.alt)return alert("Pour ajouter plusieurs noms, mettez-les tous dans la première case et laissez « Autres appellations » vide.");
+const seen=new Set(all().filter(x=>x.c==v.c).map(x=>nk(x.m)));
+const news=edit?list:list.filter(n=>{const k=nk(n)||n;if(seen.has(k))return false;seen.add(k);return true});
+if(!news.length)return alert("Ces noms sont déjà dans le dictionnaire.");
+if(list.length>1&&!confirm("Ajouter "+news.length+" fiches ? Doublons ignorés : "+(list.length-news.length)))return;
+busy=true;let done=0;const stamp=Date.now();
+for(const m of news){if(!await save(edit||"n"+stamp+"-"+done,{...v,m,fr:v.fr||auto}))break;done++}
+busy=false;
+if(done==news.length){FM.hidden=true;alert(done+(chef?" fiche(s) enregistrée(s).":" demande(s) envoyée(s) pour validation."))}
+else alert(done+" sur "+news.length+" enregistrées. Vérifiez la connexion et réessayez.")};
 $("add").onclick=()=>open();$("no").onclick=()=>FM.hidden=true;
 $("q").oninput=show;
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const{c,f,d}=b.dataset,ed=b.dataset.e;
