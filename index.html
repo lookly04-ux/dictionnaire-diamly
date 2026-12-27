@@ -43,11 +43,12 @@ summary{cursor:pointer;color:var(--soft)}
 .ar{font-family:"Noto Naskh Arabic",serif;font-size:1.3rem}
 .s{color:var(--soft);font-size:.85rem}
 @media print{:root{--bg:#fff;--card:#fff;--ink:#000;--soft:#333}header input,nav,button,form,#chef,#jour,#msg,#how{display:none!important}header{background:#fff;color:#000;text-shadow:none}h1{color:#0b6b33;text-shadow:none}.solo .e:not(.print){display:none}}
+.tiles{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.tiles button{display:grid;justify-items:center;border-radius:16px;padding:14px 6px}.tiles span{font-size:2rem}
 </style>
 </head>
 <body>
 <header><div class="w">
-<img src="icon-512.png" alt="Logo de l’association culturelle DiamLy"><h1>Dictionnaire DiamLy</h1><p>Poular · Français · Wolof · العربية</p>
+<img src="icon-512.png" alt="Logo de l’association culturelle DiamLy"><h1>Dictionnaire DiamLy</h1><p><b>Saggitorde DiamLy</b></p><div aria-label="Sénégal et Mauritanie" style="display:flex;gap:12px;justify-content:center;margin:8px 0"><svg width="45" height="30" viewBox="0 0 45 30" role="img" aria-label="Sénégal"><path fill="#00853f" d="M0 0h15v30H0z"/><path fill="#fdef42" d="M15 0h15v30H15z"/><path fill="#e31b23" d="M30 0h15v30H30z"/><text x="22.5" y="20" font-size="14" text-anchor="middle" fill="#00853f">★</text></svg><svg width="45" height="30" viewBox="0 0 45 30" role="img" aria-label="Mauritanie"><path fill="#006233" d="M0 0h45v30H0z"/><path fill="#d01c1f" d="M0 0h45v5H0zM0 25h45v5H0z"/><path fill="#ffc400" d="M12 12a11 11 0 0 0 21 0a12 8 0 0 1-21 0"/><text x="22.5" y="15" font-size="10" text-anchor="middle" fill="#ffc400">★</text></svg></div><button id="lang">FR | Pulaar</button><p>Poular · Français · Wolof · العربية</p>
 <input id="q" type="search" placeholder="Chercher un mot, un village, un nom" aria-label="Recherche">
 </div></header>
 <main class="w">
@@ -55,11 +56,12 @@ summary{cursor:pointer;color:var(--soft)}
 <div id="jour" class="e"></div>
 <nav id="nav"></nav>
 <p><button id="pdf">Liste en PDF</button> <button id="share">Partager l’application</button></p>
-<p class="s">Les fiches « À valider » restent à vérifier. Les traductions wolof et arabe sont des propositions.</p>
+<p class="s" id="note">Les fiches « À valider » restent à vérifier. Les traductions wolof et arabe sont des propositions.</p>
 <p><button id="adm">Espace administrateur</button></p>
 <form id="lock" hidden><label>Adresse e-mail<input id="mail" type="email" autocomplete="username" autocapitalize="none" required></label><label>Votre code secret<input id="code" type="password" autocomplete="current-password" autocapitalize="none" required></label><button type="button" id="see">Voir le mot de passe</button><button type="submit">Entrer</button></form>
 <p><button id="out" hidden>Quitter l’administration</button></p>
 <section id="chef" hidden><h2 id="nb"></h2><div id="props"></div>
+<form id="labs"><label>Libellé à corriger<select id="lk"></select></label><label>Français<input id="lf" required></label><label>Pulaar<input id="lp" required></label><button type="submit">Enregistrer ce libellé</button><button type="button" id="lr">Revenir à la proposition (ce libellé seul)</button></form>
 <form id="team"><label>Identifiant (UID) du nouvel administrateur<input id="uid" required></label><label>Son nom<input id="nom" required></label><button>Ajouter cet administrateur</button></form><div id="admins"></div></section>
 <p class="s" id="msg" role="status"></p>
 <button id="add" hidden>Ajouter une fiche</button>
@@ -71,6 +73,7 @@ summary{cursor:pointer;color:var(--soft)}
 <label>Wolof<input name="wo"></label>
 <label>Arabe<input name="ar" dir="auto"></label>
 <label>Source<input name="src"></label>
+<label>Symbole<select name="ico"><option value="">Automatique</option><option>📖</option><option>👤</option><option>👥</option><option>🛖</option><option>🤝</option><option>💬</option><option>🌳</option><option>🌿</option><option>🌊</option><option>🐾</option><option>🛠️</option><option>⛰️</option><option>🌙</option><option>⏱️</option><option>📏</option><option>🏠</option><option>🕊️</option><option>⭐</option></select></label>
 <label style="display:flex;gap:8px"><input type="checkbox" name="ok">Validée par un linguiste</label>
 <div><button type="submit">Enregistrer</button> <button type="button" id="no">Annuler</button></div>
 </form>
@@ -136,25 +139,42 @@ const plus=(c,m,fr,alt,src)=>{if(!D.some(d=>key(d[0],d[1])==key(c,m)))D.push([c,
 "Maayo|fleuve;Ɓunndu|petit puits;Lekki|arbre;Huɗo|herbe;Ƴooŋre|montagne|fello, haayre, hooseere;Abbere|graine|ngeeƴu;Kulle|animaux;Liingu|poisson;Sonndu|oiseau|ndiwri;Waktu|heure;Hojom|minute;Leƴƴannde|seconde;Liiteer|litre;Meeteer|mètre;Njuuteendi|longueur;Njaajeendi|largeur;Keerol|frontière;Maantorde|repère;Feccere|moitié;Nayaɓal|quart;Heende|tortue|amre;Beremlefol|feuille|kaakol".split(";").forEach(r=>{const[m,fr,alt]=r.split("|");plus("Mots",m,fr,alt,"Livret SENTERMINO (liste transmise par DiamLy)")});
 "Bagayoko,Bamba,Berthé,Dembélé,Diabaté,Dicko,Doumbia,Fofana,Guindo,Kanté,Koné,Mariko,Niangado,Ouologuem,Sacko,Samaké,Sangaré,Sanogo,Sissoko,Sogodogo,Tangara,Togola,Wagué,Bathily,Cissokho,Dansoko,Diaby,Dramé,Gakou,Gassama,Kamissoko,Kanouté,Koïta,Magassa,Sylla,Tounkara,Yatéra".split(",").forEach(n=>plus("Noms",n,"Nom de famille","","Liste transmise par DiamLy"));
 const C=["Tout","Mots","Salutations","Proverbes","Prénoms","Noms","Villages","Favoris"];
-let chef=false,cat="Tout",fav=[],col=null,over={},edit=null,sure=null;
+let chef=false,cat="Accueil",fav=[],col=null,over={},edit=null,sure=null;
 try{fav=JSON.parse(localStorage.getItem("fav"))||[]}catch(e){}
 const norm=s=>s.toLowerCase().replace(/ɓ/g,"b").replace(/ɗ/g,"d").replace(/[ŋɲñ]/g,"n").replace(/ƴ/g,"y").normalize("NFD").replace(/[\u0300-\u036f’']/g,"");
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const $=id=>document.getElementById(id),FM=$("f"),E=FM.elements;
 const base=D.map((d,i)=>({id:"s"+i,c:d[0],m:d[1],fr:d[2],wo:d[3],ar:d[4],src:d[5],alt:d[6]||"",ok:false,conf:!!d[7]}));
 const all=()=>{const o={};base.forEach(x=>o[x.id]=x);Object.assign(o,over);const v=Object.values(o).filter(x=>!x.del),k=x=>x.c+"|"+norm(x.m||""),added=new Set(v.filter(x=>x.id[0]=="n").map(k));return v.filter(x=>x.id[0]!="s"||over[x.id]||!added.has(k(x)))};
+const T={Tout:["Tout","Fof"],Mots:["Mots","Kelme"],Salutations:["Salutations","Calminali"],Proverbes:["Proverbes","Konngi mawɓe"],"Prénoms":["Prénoms","Inɗe"],Noms:["Noms de famille","Yettooje"],Villages:["Villages","Gure"],Favoris:["Favoris","Cuɓaaɗe"],
+q:["Chercher…","Yiylo…"],inst:["Installer l’application","Aaf jaaɓnirgal ngal"],how:["Android : menu ⋮, puis « Ajouter à l’écran d’accueil ». iPhone : Partager, puis « Sur l’écran d’accueil ».","Android : menu ⋮, refto « Ajouter à l’écran d’accueil ». iPhone : Partager, refto « Sur l’écran d’accueil »."],
+note:["Les fiches « À valider » restent à vérifier. Les traductions wolof et arabe sont des propositions.","Ficheeji « À valider » ina haani ƴeewteede. Firooji wolof e arab ko diisnondiral tan."],adm:["Espace administrateur","Nokku ardiiɓe"],add:["Ajouter une fiche","Ɓeydu fiche"],out:["Quitter l’administration","Yaltu nokku ardiiɓe"],
+pdf:["Liste en PDF","Doggol PDF"],share:["Partager l’application","Lollin jaaɓnirgal ngal"],jour:["Le mot du jour","Helmere hannde"],back:["Retour","Rutto"],det:["Détails et source","Humpito e iwdi"],also:["Aussi","Kadi"],send:["Partager","Lollin"],edit:["Modifier","Waylu"],del:["Supprimer","Momtu"],sure:["Confirmer la suppression","Teeŋtin momtugol"],empty:["Aucune fiche ici pour le moment.","Alaa fiche ɗoo tawo."]};
+let lang="fr",lib={};try{lang=localStorage.getItem("lang")||"fr"}catch(e){}
+const val=(k,i)=>(lib[k]&&lib[k][i?"pu":"fr"])||T[k][i];
+const t=(k,raw)=>lang=="fr"?val(k,0):val(k,1)+(raw||lib[k]?"":"°");
+const IC={Tout:"📚",Mots:"📖",Salutations:"🤝",Proverbes:"💬","Prénoms":"👤",Noms:"👥",Villages:"🛖",Favoris:"⭐"};
+const TH=[["🌊","eau fleuve rivière marigot puits pluie"],["🌳","arbre"],["🌿","herbe graine feuille mil riz plante"],["🐾","animaux animal vache taureau éléphant poisson oiseau tortue"],["🛠️","outil arme"],["⛰️","montagne"],["🌙","lune"],["⏱️","heure minute seconde"],["📏","litre mètre longueur largeur moitié quart"],["🏠","village maison concession école frontière repère"],["🕊️","paix"]];
+const icon=x=>{if(x.ico)return x.ico;if(x.c!="Mots")return IC[x.c]||"📖";const w=(x.fr||"").toLowerCase().split(/[^a-zà-ÿœ]+/),h=TH.find(a=>a[1].split(" ").some(k=>w.includes(k)));return h?h[0]:"📖"};
 function show(){
-$("nav").innerHTML=C.map(c=>`<button aria-pressed="${c==cat}" data-c="${c}">${c}</button>`).join("");
-const q=norm($("q").value);
-const r=all().filter(x=>(cat=="Tout"||cat==x.c||cat=="Favoris"&&fav.includes(x.m))&&norm([x.m,x.alt,x.fr,x.wo,x.ar].join(" ")).includes(q)).sort((a,b)=>a.m.localeCompare(b.m,"fr"));
-$("list").innerHTML=r.map(x=>{const s=fav.includes(x.m);return `<article class="e"><div class="top"><div><div class="mot">${esc(x.m)}</div><div>${esc(x.fr)}</div>${x.alt?`<div class="s">Aussi : ${esc(x.alt)}</div>`:""}</div><button class="fav" data-f="${esc(x.m)}" aria-label="Favori" aria-pressed="${s}">${s?"★":"☆"}</button></div><details><summary>Détails et source</summary>${x.wo?`<div>Wolof : ${esc(x.wo)}</div>`:""}${x.ar?`<div>Arabe : <span class="ar" dir="auto">${esc(x.ar)}</span></div>`:""}<div class="s">Source : ${esc(x.src)||"non indiquée"}. ${x.ok?"Validée":x.conf?"Confirmée par DiamLy":"À valider"}.</div>${col?`<button data-e="${esc(x.id)}">Modifier</button> ${chef?`<button data-d="${esc(x.id)}">${sure==x.id?"Confirmer la suppression":"Supprimer"}</button>`:""}`:""}</details><div class="acts"><button data-s="${esc(x.id)}">Partager</button><button data-p="${esc(x.id)}">PDF</button></div></article>`}).join("")||"<p>Aucune fiche ici pour le moment.</p>";
+const q=norm($("q").value),home=cat=="Accueil"&&!q,k=cat=="Accueil"?"Tout":cat;
+document.documentElement.lang=lang=="fr"?"fr":"ff";
+for(const id of ["inst","how","add","adm","out","pdf","share"])$(id).textContent=t(id);
+$("note").textContent=t("note")+(lang=="pu"?" (° : à vérifier)":"");$("q").placeholder=t("q",true);
+const j=base.filter(x=>x.c=="Mots"||x.c=="Salutations"),d=j[Math.floor(Date.now()/864e5)%j.length];
+$("jour").hidden=!home;$("jour").innerHTML=`<div class="s">${esc(t("jour"))}</div><div class="mot">${icon(d)} ${esc(d.m)}</div><div>${esc(d.fr)}</div>`;
+$("nav").className=home?"tiles":"";
+$("nav").innerHTML=home?C.map(c=>`<button data-c="${c}"><span>${IC[c]}</span>${esc(t(c))}</button>`).join(""):`<button data-c="Accueil">← ${esc(t("back"))}</button> <b>${IC[k]} ${esc(t(k))}</b>`;
+if(cat=="Accueil"&&q)$("nav").innerHTML=`<b>${IC.Tout} ${esc(t("Tout"))}</b>`;
+const r=home?[]:all().filter(x=>(k=="Tout"||k==x.c||k=="Favoris"&&fav.includes(x.m))&&norm([x.m,x.alt,x.fr,x.wo,x.ar].join(" ")).includes(q)).sort((a,b)=>a.m.localeCompare(b.m,"fr"));
+$("list").innerHTML=home?"":r.map(x=>{const f=fav.includes(x.m),id=esc(x.id);return `<article class="e"><div class="top"><div><div class="mot">${esc(icon(x))} ${esc(x.m)}</div><div>${esc(x.fr)}</div>${x.alt?`<div class="s">${esc(t("also"))} : ${esc(x.alt)}</div>`:""}</div><button class="fav" data-f="${esc(x.m)}" aria-label="Favori" aria-pressed="${f}">${f?"★":"☆"}</button></div><details><summary>${esc(t("det"))}</summary>${x.wo?`<div>Wolof : ${esc(x.wo)}</div>`:""}${x.ar?`<div>Arabe : <span class="ar" dir="auto">${esc(x.ar)}</span></div>`:""}<div class="s">Source : ${esc(x.src)||"non indiquée"}. ${x.ok?"Validée":x.conf?"Confirmée par DiamLy":"À valider"}.</div>${col?`<button data-e="${id}">${esc(t("edit"))}</button> ${chef?`<button data-d="${id}">${esc(t(sure==x.id?"sure":"del"))}</button>`:""}`:""}</details><div class="acts"><button data-s="${id}">${esc(t("send"))}</button><button data-p="${id}">PDF</button></div></article>`}).join("")||`<p>${esc(t("empty"))}</p>`;
 if(sure){const b=document.querySelector("[data-d='"+sure+"']");if(b)b.closest("details").open=true}
 }
-function open(x){edit=x?x.id:null;FM.reset();if(x){for(const k of ["c","m","alt","fr","wo","ar","src"])E[k].value=x[k]||"";E.ok.checked=!!x.ok}FM.hidden=false;FM.scrollIntoView()}
+function open(x){edit=x?x.id:null;FM.reset();if(x){for(const k of ["c","m","alt","fr","wo","ar","src","ico"])E[k].value=x[k]||"";E.ok.checked=!!x.ok}FM.hidden=false;FM.scrollIntoView()}
 async function save(id,v){try{await col.doc(id).set(v);$("msg").textContent=chef?"Enregistré.":"Envoyé. En attente de l’accord de l’administrateur général.";show();return true}catch(e){$("msg").textContent="Échec de l’enregistrement. Vérifiez la connexion et vos droits, puis réessayez.";return false}}
 let busy=false;
 FM.onsubmit=async e=>{e.preventDefault();if(busy)return;
-const v={ok:E.ok.checked,conf:!!all().find(x=>x.id==edit)?.conf};for(const k of ["c","m","alt","fr","wo","ar","src"])v[k]=E[k].value.trim();
+const v={ok:E.ok.checked,conf:!!all().find(x=>x.id==edit)?.conf};for(const k of ["c","m","alt","fr","wo","ar","src","ico"])v[k]=E[k].value.trim();
 const auto={"Noms":"Nom de famille","Prénoms":"Prénom","Villages":"Localité"}[v.c];
 if(!v.fr&&!auto)return alert("Écrivez la traduction en français.");
 const list=!edit&&auto?v.m.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean):[v.m];
@@ -185,7 +205,7 @@ if(window.firebase&&window.FIREBASE&&FIREBASE.apiKey){firebase.initializeApp(FIR
 db.collection("fiches").onSnapshot(sn=>{over={};sn.forEach(d=>over[d.id]={...d.data(),id:d.id});try{localStorage.setItem("fiches",JSON.stringify(over))}catch(e){}show()},()=>{});
 auth.onAuthStateChanged(enter)}
 const listen=(n,f)=>stops.push(db.collection(n).onSnapshot(f,fail));
-const line=x=>esc([x.c,x.m,x.fr,x.alt,x.wo,x.ar,x.src,x.ok?"Validée":""].filter(Boolean).join(" · "));
+const line=x=>esc([x.ico,x.c,x.m,x.fr,x.alt,x.wo,x.ar,x.src,x.ok?"Validée":""].filter(Boolean).join(" · "));
 async function enter(u){stops.forEach(f=>f());stops=[];col=null;chef=false;$("add").hidden=$("chef").hidden=$("out").hidden=true;$("adm").hidden=false;[...FM.elements.c.options].forEach(o=>o.disabled=false);
 if(!u)return show();
 chef=u.uid===window.CHEF_UID;let me;
@@ -209,11 +229,15 @@ async function send(data){try{if(navigator.share)await navigator.share(data);els
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
 if(b.dataset.s)send({text:txt(all().find(x=>x.id==b.dataset.s))});
 if(b.dataset.p){const a=b.closest("article"),d=a.querySelector("details"),was=d.open;d.open=true;a.classList.add("print");document.body.classList.add("solo");print();document.body.classList.remove("solo");a.classList.remove("print");d.open=was}});
-$("pdf").onclick=()=>print();
+$("pdf").onclick=()=>{if(cat=="Accueil"){cat="Tout";show()}print()};
+$("lang").onclick=()=>{lang=lang=="fr"?"pu":"fr";try{localStorage.setItem("lang",lang)}catch(e){}show()};
+const fill=()=>{const k=$("lk").value||"Tout";$("lf").value=val(k,0);$("lp").value=val(k,1)};
+$("lk").innerHTML=Object.keys(T).map(k=>`<option value="${k}">${esc(T[k][0].slice(0,40))}</option>`).join("");$("lk").onchange=fill;fill();
+$("labs").onsubmit=e=>{e.preventDefault();if(db)db.collection("libelles").doc($("lk").value).set({fr:$("lf").value.trim(),pu:$("lp").value.trim()}).then(()=>alert("Libellé enregistré."),()=>alert("Refusé. Publiez la nouvelle règle Firebase."))};
+$("lr").onclick=()=>{if(db)db.collection("libelles").doc($("lk").value).delete().then(fill,()=>alert("Action refusée."))};
+if(db)db.collection("libelles").onSnapshot(sn=>{lib={};sn.forEach(d=>lib[d.id]=d.data());fill();show()},()=>{});
 $("share").onclick=()=>send({title:"Dictionnaire DiamLy",text:"Dictionnaire DiamLy",url:location.href});
 $("see").onclick=()=>{const c=$("code");c.type=c.type=="password"?"text":"password"};
-const jours=base.filter(x=>x.c=="Mots"||x.c=="Salutations"),j=jours[Math.floor(Date.now()/864e5)%jours.length];
-$("jour").innerHTML=`<div class="s">Le mot du jour</div><div class="mot">${esc(j.m)}</div><div>${esc(j.fr)}</div>`;
 let prompt_=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt_=e});
 $("inst").onclick=()=>{if(prompt_){prompt_.prompt();prompt_=null}else $("how").hidden=false};
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
